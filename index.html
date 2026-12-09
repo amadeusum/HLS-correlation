@@ -23,6 +23,7 @@ h2{font-size:21px;font-weight:600;letter-spacing:-0.01em;margin:0 0 12px}
 .small{font-size:13.5px;color:var(--mute)}
 input,select,button{font:inherit;font-size:16px;color:var(--ink)}
 input,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+input:disabled{background:var(--pan);color:var(--mute);opacity:1}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--pru);outline-offset:2px}
 button{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--pan);cursor:pointer}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -85,7 +86,7 @@ button{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(-
 <ol class="steps">
 <li><span class="n">1</span><b>Salts</b><span>Enter each salt in wt% based on water, within its solubility.</span></li>
 <li><span class="n">2</span><b>Organic inhibitors</b><span>Enter wt% based on the salt solution, up to the maximum shown.</span></li>
-<li><span class="n">3</span><b>β<sub>gas</sub></b><span>Pick the gas or mixture, or type your own value.</span></li>
+<li><span class="n">3</span><b>β<sub>gas</sub></b><span>Choose typical sI or sII, or enter a custom value.</span></li>
 <li><span class="n">4</span><b>Units</b><span>Choose °C / bar or °F / psia for the T/P data.</span></li>
 <li><span class="n">5</span><b>Fresh-water data</b><span>Enter, paste or keep the sample hydrate T/P points.</span></li>
 <li class="out"><span class="n">→</span><span>The inhibited temperature and ΔT for each point appear in the table and on the plot, which you can save as a PNG.</span></li>
@@ -94,8 +95,9 @@ button{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(-
 </div></section>
 
 <style>
-.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.inputs{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:0 clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.inputs>.c3{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(20px,3vw,40px)}.inputs>.c3>#clear{grid-column:1/-1;justify-self:start}}
+@media(max-width:640px){.inputs,.inputs>.c3{grid-template-columns:minmax(0,1fr)}}
 fieldset{border:0;border-top:1px solid var(--line);margin:0 0 18px;padding:14px 0 0}
 legend{font-weight:600;font-size:17px;padding:0 8px 0 0}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
@@ -110,54 +112,58 @@ label.f.warn input{border-color:var(--car)}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;background:transparent}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.msg{color:var(--car);font-size:14px;min-height:1.2em}
-.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px}
-.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
 </style>
-<section class="band" style="padding-top:20px"><div class="wrap main">
-<form id="inp" autocomplete="off">
-<fieldset><legend>1. Salt concentration</legend>
+<section class="band" style="padding-top:20px;padding-bottom:16px"><div class="wrap">
+<form id="inp" autocomplete="off" class="inputs">
+<div class="c1"><fieldset><legend>1. Salt concentration</legend>
 <p class="small" style="margin:-4px 0 10px">wt% based on water amount. Each salt is limited to its solubility in solution.</p>
-<div class="grid3 sgrid" id="salts"></div></fieldset>
-<fieldset><legend>2. Organic inhibitor concentration</legend>
+<div class="grid3 sgrid" id="salts"></div></fieldset></div>
+<div class="c2"><fieldset><legend>2. Organic inhibitor concentration</legend>
 <p class="small" style="margin:-4px 0 10px">wt% based on the salt aqueous solution. Maximum concentration shown at right.</p>
-<div class="grid3" id="orgs"></div></fieldset>
-<fieldset><legend>3. Value for β<sub>gas</sub></legend>
-<div class="grid2"><label class="f"><span>Gas or mixture</span><select id="preset"></select></label>
+<div class="grid3" id="orgs"></div></fieldset></div>
+<div class="c3"><fieldset><legend>3. Value for β<sub>gas</sub></legend>
+<div class="grid2"><label class="f"><span>Option</span><select id="preset"><option value="sI">Typical sI</option><option value="sII">Typical sII</option><option value="custom">Custom (enter value)</option></select></label>
 <label class="f"><span><b>β<sub>gas</sub> (1/K)</b></span><input id="bgas" type="number" step="any" inputmode="decimal"></label></div>
-<p class="small" style="margin:6px 0 0">Method 1: average of ΔT/T₀T vs ln a<sub>w</sub> for a number of systems. Method 2: estimated from n and ΔH<sub>diss</sub>.</p></fieldset>
+<p class="small" style="margin:6px 0 0">Choose Custom to enter your own value.</p></fieldset>
 <fieldset><legend>4. Units for T/P data</legend>
 <div class="seg" role="group" aria-label="Units"><button type="button" id="u1">°C / bar</button><button type="button" id="u2">°F / psia</button></div>
 <p class="small" style="margin:6px 0 0">Switching converts the fresh-water data in the table.</p></fieldset>
-<button type="button" id="clear">Set all concentrations to zero</button>
+<button type="button" id="clear">Set all concentrations to zero</button></div>
 </form>
+</div></section>
 
+<style>
+.results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:1100px){.results{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(max-width:860px){.results{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.results .fig{min-height:520px}
+.msg{color:var(--car);font-size:14px;min-height:1.2em}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.dat table{table-layout:fixed}.dat th:nth-child(1){width:2.2em}.dat th:nth-child(6){width:2.2em}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line)}
+th{text-align:right;font-weight:600;font-size:13.5px;white-space:normal;line-height:1.25;vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+td input{min-height:36px;padding:4px 5px;text-align:right;font-variant-numeric:tabular-nums;width:100%}
+td .x{min-height:36px;padding:2px 6px;background:transparent;border:0;color:var(--mute)}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.tblwrap{max-height:520px;overflow:auto;border-top:1px solid var(--line)}
+</style>
+<section class="band" style="background:var(--pan)"><div class="wrap">
+<h2>5. Hydrate phase equilibrium</h2>
+<p class="small" style="margin-top:-6px">Enter fresh-water temperature and pressure; the inhibited temperature and ΔT update as you type. Sample data: the workbook's default fresh-water curve.</p>
+<div class="results">
+<div class="dat">
+<div class="tblwrap"><table><thead><tr><th>#</th><th id="h1">Fresh T (°C)</th><th id="h2">P (bar)</th><th id="h3">Inhibited T (°C)</th><th>ΔT</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="tbar"><button type="button" id="add">Add row</button><button type="button" id="cleartbl">Clear table</button><button type="button" id="reset">Restore sample data</button><button type="button" id="copy">Copy results</button><button type="button" id="pt">Paste data…</button></div>
+<div id="pastebox" hidden><p class="small">Paste two columns, temperature then pressure (tab, comma or space separated). This replaces the table.</p><textarea id="pasteta"></textarea><div class="tbar"><button type="button" id="pasteok">Replace table</button><button type="button" id="pastecancel">Cancel</button></div></div>
+</div>
 <div class="res">
 <div class="msg" id="msg"></div>
 <div class="key"><span><i style="background:var(--pru)"></i>Fresh water</span><span><i style="background:var(--car)"></i>Inhibited system</span><span class="small">Pressure on log scale</span><button type="button" id="png" hidden style="margin-left:auto">Save plot as PNG</button></div>
 <div class="fig" id="figbox"><svg id="fig" role="img" aria-label="Hydrate equilibrium curves, pressure versus temperature"></svg></div>
 </div>
-</div></section>
-
-<style>
-.lower>div{max-width:720px}
-.lower table{table-layout:fixed}.lower th:nth-child(1),.lower th:nth-child(6){width:3em}.lower th:nth-child(n+2):nth-child(-n+5){width:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:5px 8px;border-bottom:1px solid var(--line)}
-th{text-align:right;font-weight:600;font-size:14px;white-space:nowrap}th:first-child,td:first-child{text-align:left}
-td input{min-height:36px;padding:4px 6px;text-align:right;font-variant-numeric:tabular-nums;width:100%;min-width:5.5em}
-td .x{min-height:36px;padding:2px 10px;background:transparent;border:0;color:var(--mute)}
-.tbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.tblwrap{max-height:560px;overflow:auto;border-top:1px solid var(--line)}
-</style>
-<section class="band" style="background:var(--pan)"><div class="wrap lower">
-<div>
-<h2>5. Hydrate phase equilibrium</h2>
-<p class="small" style="margin-top:-6px">Enter fresh-water temperature and pressure; the inhibited temperature and ΔT update as you type. Sample data: the workbook's default fresh-water curve.</p>
-<div class="tblwrap"><table><thead><tr><th>#</th><th id="h1">Fresh T (°C)</th><th id="h2">P (bar)</th><th id="h3">Inhibited T (°C)</th><th>ΔT</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-<div class="tbar"><button type="button" id="add">Add row</button><button type="button" id="cleartbl">Clear table</button><button type="button" id="reset">Restore sample data</button><button type="button" id="copy">Copy results</button><button type="button" id="pt">Paste data…</button></div>
-<div id="pastebox" hidden><p class="small">Paste two columns, temperature then pressure (tab, comma or space separated). This replaces the table.</p><textarea id="pasteta"></textarea><div class="tbar"><button type="button" id="pasteok">Replace table</button><button type="button" id="pastecancel">Cancel</button></div></div>
 </div>
 </div></section>
 
@@ -231,7 +237,7 @@ function inhibitedT(T0,units,dtsupp){
 </script>
 <script>
 {
-const BG=[["Methane (C1)","I",0.00091196,0.00091196],["Ethane (C2)","I",0.0008165,0.0008476],["Carbon dioxide (CO2)","I",0.0009186,0.0008188],["Hydrogen sulfide (H2S)","I",0.0009523,0.0006276],["90.09C1/9.91CO2","I",0.0009432,0.0008542],["75C2/25CO2","I",0.0009432,0.0008096],["96.52CO2/3.48C1","I",0.0009432,0.0008372],["94.69CO2/5.31C2","I",0.0009432,0.000791],["96.52CO2/3.48N2","I",0.0009432,0.0007706],["90.99CO2/9.01N2","I",0.0009432,0.0007665],["Propane (C3)","II",0.0010582,0.0010618],["95.01C1/4.99C3","II",0.0008755,0.0007326],["89.51C1/10.49C2","II",0.0008755,0.0008044],["78C1/20CO2/2C3","II",0.0008755,0.0007363],["91.96C1/5.13C2/2.91C3","II",0.0008755,0.0007483],["90C1/5C3/5H2S","II",0.0008755,0.0006526],["80C1/20CO2","II",0.0008755,0.0008529],["50C1/50CO2","II",0.0008755,0.0008266],["97.25C1/1.42C2/1.08C3/0.25i-C4","II",0.0008755,0.0006638],["82C1/0.5CO2/11.3C2/4.2C3/0.9i-C4/0.6n-C4/0.1i-C5/0.2n-C5/0.2n-C6","II",0.0008755,0.0007436],["91.96C1/5.13C2/2.91C3 (set 2)","II",0.0008755,0.0006945],["88.79C1/5.3C2/1.55C3/0.17i-C4/0.30n-C4/0.07i-C5/0.10n-C5/1.68CO2/2.04N2","II",0.0008755,0.0007536],["85.98C1/5.09C2/3.96C3/0.16i-C4/0.26n-C4/0.0004i-C5/0.0004n-C5/2.28CO2/2.19N2","II",0.0008755,0.0007387],["74.7C1/25.3C2","II",0.0008755,0.0008068],["90C1/6C2/3C3/1n-C4","II",0.0008755,0.0007476]];
+const BG={sI:0.00091196,sII:0.0008755};
 const SAMPLE=[[0,2.97],[1,3.44],[2,3.97],[3,4.57],[4,5.25],[5,6.01],[6,6.87],[7,7.84],[8,8.93],[9,10.15],[10,11.53],[11,13.09],[12,14.85],[13,16.85],[14,19.13],[15,21.74],[16,24.73],[17,28.21],[18,32.4],[19,38.02],[20,44.84],[21,53.24],[21.95,63.24],[22.7,73.24],[23.3,83.24],[23.79,93.24],[24.18,103.24],[24.51,113.24],[24.82,123.24],[25.13,133.24],[25.41,143.24],[25.69,153.24],[25.96,163.24],[26.22,173.24],[26.47,183.24],[26.71,193.24],[26.95,203.24],[27.18,213.24],[27.41,223.24],[27.63,233.24],[27.84,243.24],[28.05,253.24],[28.26,263.24],[28.46,273.24],[28.66,283.24],[28.86,293.24],[29.05,303.24],[29.24,313.24],[29.43,323.24],[29.61,333.24],[29.79,343.24],[29.97,353.24],[30.15,363.24],[30.32,373.24],[30.49,383.24],[30.66,393.24],[30.78,400]];
 const $=id=>document.getElementById(id);
 const sub=s=>s.replace(/(\d)/g,'<sub>$1</sub>');
@@ -244,14 +250,13 @@ const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'–';
 const SGRID=[0,5,9, 1,6,8, 2,4,-1, 10,11,-1, 3,-1,-1, 7,-1,-1];
 $('salts').innerHTML=SGRID.map(i=>i<0?'<div></div>':`<label class="f" id="sl${i}"><span><b>${sub(SALTS[i][0])}</b></span><input type="number" step="any" min="0" inputmode="decimal" id="s${i}"></label>`).join('');
 $('orgs').innerHTML=ORGS.map((o,i)=>`<label class="f" id="ol${i}"><span>${o[0]}<em>max ${o[5]}</em></span><input type="number" step="any" min="0" max="${o[5]}" inputmode="decimal" id="o${i}"></label>`).join('');
-$('preset').innerHTML='<option value="">Custom value</option>'+['I','II'].map(g=>`<optgroup label="Structure ${g}">`+BG.map((b,i)=>b[1]===g?`<option value="${i}-2">${b[0]} · method 1 · ${b[2]}</option><option value="${i}-3">${b[0]} · method 2 · ${b[3]}</option>`:'').join('')+'</optgroup>').join('');
+if(!st.bmode)st.bmode=st.bgas===BG.sI?'sI':st.bgas===BG.sII?'sII':'custom';
 
 function syncInputs(){
   st.salt.forEach((v,i)=>$('s'+i).value=v);st.org.forEach((v,i)=>$('o'+i).value=v);
-  $('bgas').value=st.bgas;matchPreset();
+  $('preset').value=st.bmode;$('bgas').value=st.bgas;$('bgas').disabled=st.bmode!=='custom';
   $('u1').setAttribute('aria-pressed',st.units===1);$('u2').setAttribute('aria-pressed',st.units===2);
 }
-function matchPreset(){const opts=[...$('preset').options];const o=opts.find(o=>o.value&&Number(o.textContent.split('· ').pop())===st.bgas);$('preset').value=o?o.value:''}
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:0};
 
 let R;
@@ -289,8 +294,8 @@ $('copy').onclick=async()=>{const u=st.units===1?['°C','bar']:['°F','psia'];co
 $('inp').addEventListener('input',e=>{const id=e.target.id;
   if(/^s\d+$/.test(id))st.salt[+id.slice(1)]=Math.max(0,num(e.target.value));
   else if(/^o\d+$/.test(id))st.org[+id.slice(1)]=Math.max(0,num(e.target.value));
-  else if(id==='bgas'){st.bgas=num(e.target.value);matchPreset()}
-  else if(id==='preset'&&e.target.value){const[i,k]=e.target.value.split('-').map(Number);st.bgas=BG[i][k];$('bgas').value=st.bgas}
+  else if(id==='bgas'){st.bgas=num(e.target.value)}
+  else if(id==='preset'){st.bmode=e.target.value;if(BG[st.bmode])st.bgas=BG[st.bmode];$('bgas').value=st.bgas;$('bgas').disabled=st.bmode!=='custom';if(st.bmode==='custom')$('bgas').focus()}
   calc()});
 function setUnits(u){if(u===st.units)return;
   st.rows=st.rows.map(([t,p])=>u===2?[+(t*1.8+32).toFixed(3),+(p*14.5038).toFixed(3)]:[+((t-32)/1.8).toFixed(3),+(p/14.5038).toFixed(3)]);
